@@ -4,6 +4,7 @@
   const STORAGE = "selfhelp-push-device-v1";
   const NATIVE_REMINDERS = "selfhelp-native-reminders-v1";
   let device = null;
+  let nativeScheduleRefreshed = false;
   const nativeNotifications = window.SelfHelpNativeNotifications;
   const isNativeAndroid = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
   try { device = JSON.parse(localStorage.getItem(STORAGE) || "null"); } catch (_) {}
@@ -105,7 +106,7 @@
     }
     try {
       const reminders = isNativeAndroid ? getNativeReminders() : ((await api("list")).reminders || []);
-      if (isNativeAndroid && await nativeNotifications.hasPermission()) {
+      if (isNativeAndroid && !nativeScheduleRefreshed && await nativeNotifications.hasPermission()) {
         for (const reminder of reminders.filter(item => item.status === "active")) {
           await nativeNotifications.scheduleReminder({
             id: reminder.id, title: reminder.title, body: reminder.body,
@@ -113,6 +114,7 @@
             dailyLimit: reminder.daily_limit, quietStart: reminder.quiet_start, quietEnd: reminder.quiet_end
           });
         }
+        nativeScheduleRefreshed = true;
       }
       if (!reminders.length) {
         list.innerHTML = '<p class="gm-muted">Még nincs emlékeztetőd. Hozz létre egyet fent.</p>';
@@ -319,6 +321,7 @@
       if (navButton.dataset.page === "reminders") return;
       // The original navigation handler remains untouched.
     });
+    if (isNativeAndroid) loadReminders();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install);
   else install();
