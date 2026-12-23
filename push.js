@@ -11,11 +11,17 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[c]);
   function status(message, error) {
-    const el = document.querySelector("#pushStatus");
-    if (el) {
-      el.textContent = message;
-      el.classList.toggle("error", !!error);
-    }
+    ["#pushStatus", "#pushOnboardingStatus"].forEach(selector => {
+      const el = document.querySelector(selector);
+      if (el) {
+        el.textContent = message;
+        el.classList.toggle("error", !!error);
+      }
+    });
+  }
+  function markPushEnabled() {
+    localStorage.setItem("selfhelp-push-enabled", "1");
+    document.querySelector("#pushOnboarding")?.classList.add("hidden");
   }
   async function api(action, data = {}) {
     const headers = { "Content-Type": "application/json", "apikey": "sb_publishable_5pwqYGZdwKcJYP2PsDrUKQ_D3nYRDcn" };
@@ -48,6 +54,7 @@
       const granted = await nativeNotifications.requestPermission();
       if (!granted) throw new Error("Az értesítési engedélyt nem kaptuk meg. Androidon: Beállítások → Alkalmazások → SelfHelp → Értesítések → Engedélyezés. Ezután nyisd meg újra ezt az oldalt.");
       await ensureDevice();
+      markPushEnabled();
       status("Az Android értesítési engedélye aktív ezen az eszközön.");
       await loadReminders();
       return;
@@ -72,6 +79,7 @@
       });
     }
     await api("subscribe", { subscription: subscription.toJSON(), userAgent: navigator.userAgent });
+    markPushEnabled();
     status("A háttérben érkező push értesítés aktív ezen az eszközön.");
     await loadReminders();
   }
@@ -214,8 +222,25 @@
       '<div class="card full"><h3>Mentett emlékeztetők</h3><div id="pushReminderList" class="push-reminder-list"><p class="gm-muted">Kapcsold be a push értesítéseket a kezdéshez.</p></div></div>';
     main.append(page);
 
+    const home = document.querySelector("#home");
+    if (home && !document.querySelector("#pushOnboarding")) {
+      const onboarding = document.createElement("div");
+      onboarding.id = "pushOnboarding";
+      onboarding.className = "card full push-onboarding";
+      onboarding.innerHTML = '<div class="row"><div><h3>Ne maradj le az emlékeztetőkről</h3><p class="gm-muted">Engedélyezd az értesítéseket, hogy a SelfHelp akkor is szólhasson, ha bezárod az alkalmazást.</p></div><button class="btn primary" id="pushOnboardingButton" type="button">Értesítések engedélyezése</button></div><p id="pushOnboardingStatus" class="push-status">Ezt egyszer kell beállítanod ezen az eszközön.</p>';
+      home.insertBefore(onboarding, home.firstChild);
+      if (localStorage.getItem("selfhelp-push-enabled") === "1") onboarding.classList.add("hidden");
+      onboarding.querySelector("#pushOnboardingButton").addEventListener("click", async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try { await enablePush(); }
+        catch (error) { status(error.message, true); }
+        finally { button.disabled = false; }
+      });
+    }
+
     const style = document.createElement("style");
-    style.textContent = '.push-status{font-size:13px;color:#8de9e2;margin:12px 0}.push-status.error{color:#ffb5b5}.push-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.push-form-grid label{display:grid;gap:5px;color:var(--muted);font-size:12px}.push-reminder-list{display:grid;gap:10px}.push-reminder{padding:14px;border:1px solid var(--line);border-radius:14px;background:#101d31}.push-reminder-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.push-reminder small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.push-reminder p{color:var(--muted);font-size:13px;margin:10px 0}.push-next{font-size:11px;color:#8de9e2;text-align:right}.push-actions{display:flex;gap:7px;flex-wrap:wrap}.push-actions .btn{font-size:12px;padding:7px 10px}.push-card .row{flex-wrap:wrap}@media(max-width:600px){.push-form-grid{grid-template-columns:1fr}.push-reminder-head{display:block}.push-next{display:block;text-align:left;margin-top:8px}}';
+    style.textContent = '.push-status{font-size:13px;color:#8de9e2;margin:12px 0}.push-status.error{color:#ffb5b5}.push-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.push-form-grid label{display:grid;gap:5px;color:var(--muted);font-size:12px}.push-reminder-list{display:grid;gap:10px}.push-reminder{padding:14px;border:1px solid var(--line);border-radius:14px;background:#101d31}.push-reminder-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.push-reminder small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.push-reminder p{color:var(--muted);font-size:13px;margin:10px 0}.push-next{font-size:11px;color:#8de9e2;text-align:right}.push-actions{display:flex;gap:7px;flex-wrap:wrap}.push-actions .btn{font-size:12px;padding:7px 10px}.push-card .row,.push-onboarding .row{flex-wrap:wrap}.push-onboarding .gm-muted{max-width:560px;font-size:13px;margin:5px 0}.push-onboarding .row{align-items:center}@media(max-width:600px){.push-form-grid{grid-template-columns:1fr}.push-reminder-head{display:block}.push-next{display:block;text-align:left;margin-top:8px}}';
     document.head.append(style);
     document.querySelector("#pushEnable").addEventListener("click", async () => {
       const button = document.querySelector("#pushEnable");
