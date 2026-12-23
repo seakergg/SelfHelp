@@ -16,7 +16,7 @@
     }
   }
   async function api(action, data = {}) {
-    const headers = { "Content-Type": "application/json" };
+    const headers = { "Content-Type": "application/json", "apikey": "sb_publishable_5pwqYGZdwKcJYP2PsDrUKQ_D3nYRDcn" };
     if (device?.token && device?.id) {
       headers.Authorization = "Bearer " + device.token;
       headers["x-selfhelp-device-id"] = device.id;
