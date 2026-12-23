@@ -22,11 +22,24 @@ function stableId(value, offset) {
   for (const char of String(value)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return ((hash >>> 0) % 1000000000) + offset;
 }
-async function scheduleReminder({ id, title, body, dueAt, repeatMinutes, dailyLimit }) {
+async function hasPermission() {
+  const permission = await LocalNotifications.checkPermissions();
+  return permission.display === "granted";
+}
+function isQuiet(at, start, end) {
+  if (!start || !end || start === end) return false;
+  const minute = at.getHours() * 60 + at.getMinutes();
+  const toMinute = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+  const a = toMinute(start), b = toMinute(end);
+  return a < b ? minute >= a && minute < b : minute >= a || minute < b;
+}
+async function scheduleReminder({ id, title, body, dueAt, repeatMinutes, dailyLimit, quietStart, quietEnd }) {
   const granted = await requestPermission();
   if (!granted) throw new Error("Az Android értesítési engedélye nincs megadva.");
-  const first = new Date(dueAt);
-  if (!Number.isFinite(first.getTime()) || first.getTime() <= Date.now()) throw new Error("Válassz jövőbeli időpontot.");
+  await cancelReminder(id);
+  let first = new Date(dueAt);
+  if (!Number.isFinite(first.getTime())) throw new Error("Érvénytelen időpont.");
+  while (first.getTime() <= Date.now()) first = new Date(first.getTime() + 86400000);
   const interval = Math.max(30, Number(repeatMinutes) || 1440) * 60000;
   const perDay = Math.max(1, Math.min(5, Number(dailyLimit) || 1));
   const notifications = [];
@@ -34,7 +47,7 @@ async function scheduleReminder({ id, title, body, dueAt, repeatMinutes, dailyLi
   for (let day = 0; day < 7; day++) {
     for (let n = 0; n < perDay; n++) {
       const at = new Date(first.getTime() + day * 86400000 + n * interval);
-      if (at.getTime() <= Date.now()) continue;
+      if (at.getTime() <= Date.now() || isQuiet(at, quietStart, quietEnd)) continue;
       notifications.push({
         id: stableId(id, day * 10 + n + 1),
         title,
@@ -53,6 +66,15 @@ async function cancelReminder(id) {
   const ids = pending.notifications.filter(item => String(item.extra?.reminderId) === String(id)).map(item => ({ id: item.id }));
   if (ids.length) await LocalNotifications.cancel({ notifications: ids });
 }
+async function scheduleSnooze({ id, title, body, minutes = 30 }) {
+  const granted = await requestPermission();
+  if (!granted) throw new Error("Az Android értesítési engedélye nincs megadva.");
+  await LocalNotifications.schedule({ notifications: [{
+    id: stableId(id, 999999), title, body, channelId,
+    schedule: { at: new Date(Date.now() + Math.max(5, Number(minutes) || 30) * 60000), allowWhileIdle: true },
+    extra: { reminderId: String(id) }
+  }] });
+}
 async function testNotification() {
   const granted = await requestPermission();
   if (!granted) throw new Error("Az értesítési engedély nincs megadva.");
@@ -64,4 +86,4 @@ async function testNotification() {
     schedule: { at: new Date(Date.now() + 2500), allowWhileIdle: true }
   }] });
 }
-window.SelfHelpNativeNotifications = { requestPermission, scheduleReminder, cancelReminder, testNotification };
+window.SelfHelpNativeNotifications = { requestPermission, hasPermission, scheduleReminder, scheduleSnooze, cancelReminder, testNotification };
