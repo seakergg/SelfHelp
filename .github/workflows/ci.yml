@@ -32,3 +32,5 @@ jobs:
           node --check scripts/validate.mjs
       - name: Validate PWA and background push wiring
         run: node scripts/validate.mjs
+      - name: Verify deployed push backend
+        run: node scripts/test-push-backend.mjs
