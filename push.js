@@ -46,7 +46,7 @@
     if (isNativeAndroid) {
       if (!nativeNotifications) throw new Error("A natív értesítési modul nem töltődött be. Indítsd újra az alkalmazást.");
       const granted = await nativeNotifications.requestPermission();
-      if (!granted) throw new Error("Az értesítési engedélyt nem adtad meg. Androidon az alkalmazásinformációknál bármikor bekapcsolhatod.");
+      if (!granted) throw new Error("Az értesítési engedélyt nem kaptuk meg. Androidon: Beállítások → Alkalmazások → SelfHelp → Értesítések → Engedélyezés. Ezután nyisd meg újra ezt az oldalt.");
       await ensureDevice();
       status("Az Android értesítési engedélye aktív ezen az eszközön.");
       await loadReminders();
@@ -132,7 +132,7 @@
       }
     } else {
       const granted = await nativeNotifications.requestPermission();
-      if (!granted) throw new Error("Az Android értesítési engedélye nincs megadva.");
+      if (!granted) throw new Error("Az Android értesítési engedélye nincs megadva. Kapcsold be: Beállítások → Alkalmazások → SelfHelp → Értesítések.");
     }
     const saved = await api("upsert", {
       title,
@@ -155,11 +155,11 @@
         repeatMinutes: Number(form.elements.repeatMinutes.value),
         dailyLimit: Number(form.elements.dailyLimit.value)
       });
-      status("Az emlékeztető mentve, " + scheduledCount + " helyi Android-értesítés előre beütemezve. A következő appindításkor a helyi ütemezés frissíthető.");
+      status("Az emlékeztető mentve, " + scheduledCount + " helyi Android-értesítés előre beütemezve. A telefon az app bezárása után is megjeleníti őket.");
     }
     form.reset();
     form.elements.dueAt.value = localDateTimeValue(new Date(Date.now() + 10 * 60000));
-    status("Az emlékeztető mentve. A szerver percenként ellenőrzi az esedékes értesítéseket.");
+    if (!isNativeAndroid) status("Az emlékeztető mentve. A szerver percenként ellenőrzi az esedékes értesítéseket.");
     await loadReminders();
   }
   async function handleListAction(event) {
@@ -171,7 +171,7 @@
     button.disabled = true;
     try {
       await api(action, { id, minutes: 30 });
-      if (isNativeAndroid && action === "delete") await nativeNotifications.cancelReminder(id);
+      if (isNativeAndroid && ["pause", "acknowledge", "delete"].includes(action)) await nativeNotifications.cancelReminder(id);
       status("Az emlékeztető frissítve.");
       await loadReminders();
     } catch (error) {
