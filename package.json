@@ -5,7 +5,7 @@
   "description": "SelfHelp Android application",
   "scripts": {
     "build:web": "node scripts/prepare-web.mjs",
-    "build:android": "npm run build:web && npx cap sync android",
+    "build:android": "npm run build:web && esbuild scripts/native-notifications.js --bundle --format=iife --outfile=www/native-notifications.js && cap sync android",
     "android:add": "npx cap add android"
   },
   "dependencies": {
