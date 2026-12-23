@@ -10,7 +10,7 @@ const capacitor = JSON.parse(read("capacitor.config.json"));
 const pkg = JSON.parse(read("package.json"));
 const manifest = JSON.parse(read("manifest.webmanifest"));
 
-const inlineScripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map((match) => match[1]).filter(Boolean);
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]).filter(Boolean);
 assert.ok(inlineScripts.length > 0, "The main page must retain its application script.");
 for (const script of inlineScripts) new Function(script);
 
