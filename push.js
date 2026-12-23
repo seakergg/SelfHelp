@@ -2,6 +2,7 @@
   "use strict";
   const API = "https://byjgizbdkatasysihsgv.supabase.co/functions/v1/selfhelp-reminders";
   const STORAGE = "selfhelp-push-device-v1";
+  const NATIVE_REMINDERS = "selfhelp-native-reminders-v1";
   let device = null;
   const nativeNotifications = window.SelfHelpNativeNotifications;
   const isNativeAndroid = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
@@ -53,7 +54,6 @@
       if (!nativeNotifications) throw new Error("A natív értesítési modul nem töltődött be. Indítsd újra az alkalmazást.");
       const granted = await nativeNotifications.requestPermission();
       if (!granted) throw new Error("Az értesítési engedélyt nem kaptuk meg. Androidon: Beállítások → Alkalmazások → SelfHelp → Értesítések → Engedélyezés. Ezután nyisd meg újra ezt az oldalt.");
-      await ensureDevice();
       markPushEnabled();
       status("Az Android értesítési engedélye aktív ezen az eszközön.");
       await loadReminders();
@@ -87,20 +87,38 @@
     const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
     return local.toISOString().slice(0, 16);
   }
+  function getNativeReminders() {
+    try {
+      const value = JSON.parse(localStorage.getItem(NATIVE_REMINDERS) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch (_) { return []; }
+  }
+  function saveNativeReminders(reminders) {
+    localStorage.setItem(NATIVE_REMINDERS, JSON.stringify(reminders));
+  }
   async function loadReminders() {
     const list = document.querySelector("#pushReminderList");
     if (!list) return;
-    if (!device?.id || !device?.token) {
+    if (!isNativeAndroid && (!device?.id || !device?.token)) {
       list.innerHTML = '<p class="gm-muted">A listához előbb kapcsold be a push értesítéseket ezen az eszközön.</p>';
       return;
     }
     try {
-      const result = await api("list");
-      if (!result.reminders?.length) {
+      const reminders = isNativeAndroid ? getNativeReminders() : ((await api("list")).reminders || []);
+      if (isNativeAndroid && await nativeNotifications.hasPermission()) {
+        for (const reminder of reminders.filter(item => item.status === "active")) {
+          await nativeNotifications.scheduleReminder({
+            id: reminder.id, title: reminder.title, body: reminder.body,
+            dueAt: reminder.due_at, repeatMinutes: reminder.repeat_minutes,
+            dailyLimit: reminder.daily_limit, quietStart: reminder.quiet_start, quietEnd: reminder.quiet_end
+          });
+        }
+      }
+      if (!reminders.length) {
         list.innerHTML = '<p class="gm-muted">Még nincs emlékeztetőd. Hozz létre egyet fent.</p>';
         return;
       }
-      list.innerHTML = result.reminders.map(reminder => {
+      list.innerHTML = reminders.map(reminder => {
         const active = reminder.status === "active";
         const paused = reminder.status === "paused";
         const state = {
@@ -109,7 +127,7 @@
         return '<article class="push-reminder">' +
           '<div class="push-reminder-head"><div><b>' + esc(reminder.title) + '</b><small>' +
           esc(reminder.category) + ' · ' + state + '</small></div><span class="push-next">' +
-          (active ? 'Következő: ' + esc(new Date(reminder.next_fire_at).toLocaleString("hu-HU")) : '') +
+          (active ? 'Következő: ' + esc(new Date(reminder.next_fire_at || reminder.due_at).toLocaleString("hu-HU")) : '') +
           '</span></div><p>' + esc(reminder.body) + '</p><div class="push-actions">' +
           (active ? '<button class="btn ghost" data-action="pause" data-id="' + esc(reminder.id) + '">Szünet</button>' : '') +
           (paused ? '<button class="btn ghost" data-action="resume" data-id="' + esc(reminder.id) + '">Folytatás</button>' : '') +
@@ -132,42 +150,42 @@
     const title = form.elements.title.value.trim();
     const dueValue = form.elements.dueAt.value;
     if (!title || !dueValue) return;
-    if (!device?.id || !device?.token) throw new Error("Előbb kapcsold be a push értesítéseket.");
-    if (!isNativeAndroid) {
-      const registration = await navigator.serviceWorker.ready;
-      if (!(await registration.pushManager.getSubscription())) {
-        throw new Error("Ezen az eszközön még nincs aktív push-feliratkozás.");
-      }
-    } else {
+    if (!isNativeAndroid && (!device?.id || !device?.token)) throw new Error("Előbb kapcsold be a push értesítéseket.");
+    if (isNativeAndroid) {
       const granted = await nativeNotifications.requestPermission();
       if (!granted) throw new Error("Az Android értesítési engedélye nincs megadva. Kapcsold be: Beállítások → Alkalmazások → SelfHelp → Értesítések.");
-    }
-    const saved = await api("upsert", {
-      title,
-      body: title,
-      category: form.elements.category.value,
-      dueAt: new Date(dueValue).toISOString(),
-      repeatMinutes: Number(form.elements.repeatMinutes.value),
-      dailyLimit: Number(form.elements.dailyLimit.value),
-      quietStart: form.elements.quietStart.value,
-      quietEnd: form.elements.quietEnd.value,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Budapest"
-    });
-    if (isNativeAndroid) {
-      const reminderId = saved.reminder?.id || saved.id || (title + "|" + dueValue);
+      const reminder = {
+        id: crypto.randomUUID(), title, body: title, category: form.elements.category.value,
+        due_at: new Date(dueValue).toISOString(), next_fire_at: new Date(dueValue).toISOString(),
+        repeat_minutes: Number(form.elements.repeatMinutes.value), daily_limit: Number(form.elements.dailyLimit.value),
+        quiet_start: form.elements.quietStart.value, quiet_end: form.elements.quietEnd.value,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Budapest", status: "active"
+      };
+      const reminders = getNativeReminders();
+      reminders.push(reminder);
+      saveNativeReminders(reminders);
       const scheduledCount = await nativeNotifications.scheduleReminder({
-        id: reminderId,
-        title,
-        body: title,
+        id: reminder.id, title, body: title, dueAt: reminder.due_at,
+        repeatMinutes: reminder.repeat_minutes, dailyLimit: reminder.daily_limit,
+        quietStart: reminder.quiet_start, quietEnd: reminder.quiet_end
+      });
+      status("Az emlékeztető mentve ezen az eszközön. " + scheduledCount + " Android-értesítés előre beütemezve; az app bezárása nem állítja le őket.");
+    } else {
+      const registration = await navigator.serviceWorker.ready;
+      if (!(await registration.pushManager.getSubscription())) throw new Error("Ezen az eszközön még nincs aktív push-feliratkozás.");
+      await api("upsert", {
+        title, body: title, category: form.elements.category.value,
         dueAt: new Date(dueValue).toISOString(),
         repeatMinutes: Number(form.elements.repeatMinutes.value),
-        dailyLimit: Number(form.elements.dailyLimit.value)
+        dailyLimit: Number(form.elements.dailyLimit.value),
+        quietStart: form.elements.quietStart.value,
+        quietEnd: form.elements.quietEnd.value,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Budapest"
       });
-      status("Az emlékeztető mentve, " + scheduledCount + " helyi Android-értesítés előre beütemezve. A telefon az app bezárása után is megjeleníti őket.");
+      status("Az emlékeztető mentve. A szerver percenként ellenőrzi az esedékes értesítéseket.");
     }
     form.reset();
     form.elements.dueAt.value = localDateTimeValue(new Date(Date.now() + 10 * 60000));
-    if (!isNativeAndroid) status("Az emlékeztető mentve. A szerver percenként ellenőrzi az esedékes értesítéseket.");
     await loadReminders();
   }
   async function handleListAction(event) {
@@ -178,8 +196,34 @@
     if (action === "delete" && !confirm("Biztosan törlöd ezt az emlékeztetőt?")) return;
     button.disabled = true;
     try {
-      await api(action, { id, minutes: 30 });
-      if (isNativeAndroid && ["pause", "acknowledge", "delete"].includes(action)) await nativeNotifications.cancelReminder(id);
+      if (isNativeAndroid) {
+        const reminders = getNativeReminders();
+        const index = reminders.findIndex(item => item.id === id);
+        if (index < 0) throw new Error("Az emlékeztető nem található ezen az eszközön.");
+        const reminder = reminders[index];
+        if (action === "delete") {
+          await nativeNotifications.cancelReminder(id);
+          reminders.splice(index, 1);
+        } else if (action === "pause") {
+          await nativeNotifications.cancelReminder(id);
+          reminder.status = "paused";
+        } else if (action === "acknowledge") {
+          await nativeNotifications.cancelReminder(id);
+          reminder.status = "acknowledged";
+        } else if (action === "resume") {
+          reminder.status = "active";
+          await nativeNotifications.scheduleReminder({
+            id, title: reminder.title, body: reminder.body, dueAt: reminder.due_at,
+            repeatMinutes: reminder.repeat_minutes, dailyLimit: reminder.daily_limit,
+            quietStart: reminder.quiet_start, quietEnd: reminder.quiet_end
+          });
+        } else if (action === "snooze") {
+          await nativeNotifications.scheduleSnooze({ id, title: reminder.title, body: reminder.body, minutes: 30 });
+        }
+        saveNativeReminders(reminders);
+      } else {
+        await api(action, { id, minutes: 30 });
+      }
       status("Az emlékeztető frissítve.");
       await loadReminders();
     } catch (error) {
