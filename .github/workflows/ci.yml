@@ -26,7 +26,6 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: |
-          node --check index.html >/dev/null 2>&1 || true
           node --check gamification.js
           node --check push.js
           node --check sw.js
