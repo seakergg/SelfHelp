@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b32">
+<title>SelfHelp • Saját ritmus</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1222;--panel:#121e34;--panel2:#182741;--line:#263955;--text:#edf5ff;--muted:#9db0c9;--blue:#438cff;--cyan:#39d5d0;--good:#49d6a0;--warn:#f2c46d;--shadow:0 18px 50px #0003}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#183b61 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}button{cursor:pointer} .app{max-width:1120px;margin:auto;padding:24px 18px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:grid;place-items:center;color:#071425;font-weight:900;font-size:19px;box-shadow:0 8px 28px #258fdb55}.brand h1{font-size:20px;margin:0}.brand p{margin:1px 0 0;color:var(--muted);font-size:12px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}
+nav{display:flex;gap:7px;overflow:auto;padding:5px;background:#0d192b;border:1px solid var(--line);border-radius:16px;margin-bottom:22px}
+nav button{white-space:nowrap;border:0;background:transparent;color:var(--muted);padding:10px 14px;border-radius:11px}nav button.active{background:linear-gradient(120deg,#245b9d,#167d88);color:white}
+main{display:grid;gap:18px}.hero{background:linear-gradient(120deg,#173b63,#164b59);border:1px solid #326486;border-radius:22px;padding:24px;box-shadow:var(--shadow)}.eyebrow{color:#8de9e2;text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:700}.hero h2{font-size:clamp(23px,4vw,34px);line-height:1.15;margin:8px 0}.hero p{color:#c6d9eb;margin:0;max-width:650px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.card{grid-column:span 6;background:linear-gradient(155deg,var(--panel),#101a2d);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.card.full{grid-column:1/-1}.card.third{grid-column:span 4}.card h3{margin:0 0 12px;font-size:16px}.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.stack{display:grid;gap:10px}
+.progress{height:8px;background:#26364d;border-radius:99px;overflow:hidden;margin:12px 0}.progress span{height:100%;display:block;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:99px;transition:width .2s}
+.btn{border:1px solid #3b5b7d;background:#1a3454;color:var(--text);padding:9px 13px;border-radius:11px}.btn.primary{background:linear-gradient(110deg,#2676d8,#168c94);border:0}.btn.ghost{background:transparent}.btn.danger{color:#ffb5b5;border-color:#78444c}.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.task{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #22334a}.task:last-child{border:0}.task input{accent-color:var(--cyan);width:18px;height:18px;margin-top:3px}.task.done .task-name{text-decoration:line-through;color:#7f93aa}.task-name{flex:1;overflow-wrap:anywhere}.tag{font-size:11px;color:#a8e8e4;background:#153b48;padding:3px 8px;border-radius:99px}
+input,textarea,select{width:100%;background:#0d192b;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:10px 12px}textarea{resize:vertical;min-height:74px}.formrow{display:flex;gap:8px}.formrow>*{min-width:0}.formrow button{flex-shrink:0}
+.item{background:#101d31;border:1px solid #243750;border-radius:13px;padding:12px}.item p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.day{background:#101d31;border:1px solid var(--line);border-radius:14px;padding:12px;min-height:120px}.day strong{display:block;margin-bottom:8px}.day ul{padding-left:17px;margin:0;color:var(--muted);font-size:12px}.note{border-left:3px solid var(--cyan);padding:10px 13px;background:#10293a;border-radius:0 10px 10px 0;color:#c5dce9;font-size:13px}
+.empty{color:var(--muted);padding:12px 0;font-size:13px}.hidden{display:none!important}.footer{margin-top:24px;color:#71859e;font-size:11px;text-align:center}
+@media(max-width:760px){.card,.card.third{grid-column:1/-1}.week{grid-template-columns:repeat(2,minmax(0,1fr))}.app{padding:16px 12px 40px}.hero{padding:19px}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand"><div class="logo">S</div><div><h1>SelfHelp</h1><p>Saját ritmus. Nem tökéletes napok.</p></div></div><div class="pill" id="todayLabel"></div></header>
+<nav aria-label="Fő navigáció"><button class="active" data-page="home">Áttekintés</button><button data-page="tasks">Feladataim</button><button data-page="week">Heti terv</button><button data-page="family">Kapcsolódás</button><button data-page="ideas">Ötlettár</button></nav>
+<main>
+<section id="home" class="page stack">
+<div class="hero"><div class="eyebrow">A mai nap, a te tempódban</div><h2 id="greeting">Szia! Mi legyen ma az első apró lépés?</h2><p>Az iskola után 15:00–17:00 között érkezel haza, ezért a terv nem órarend: hazaérkezés, pihenő, egy rövid fókuszblokk, aztán szabadon alakítható délután.</p></div>
+<div class="grid">
+<div class="card"><div class="row"><h3>Mai kis lépések</h3><span class="tag" id="progressLabel">0 / 4</span></div><div class="progress"><span id="progressBar" style="width:0%"></span></div><div id="todayTasks"></div><button class="btn ghost" data-go="tasks">Feladatok kezelése →</button></div>
+<div class="card"><h3>Rugalmas délután</h3><div class="stack"><div class="item"><strong>15:00–17:00 · Hazaérkezés</strong><p>Változó MÁV-menetrend. Először ebéd és pihenés.</p></div><div class="item"><strong>Amikor készen állsz · 15 perc</strong><p>Egyetlen konkrét tanulási lépés. Ha nehéz elkezdeni, indulhat 5 perccel.</p></div><div class="item"><strong>Utána · szabad választás</strong><p>Hobbi, játék, projekt vagy közös családi idő.</p></div></div></div>
+<div class="card third"><h3>Tanulás</h3><div class="eyebrow">Kezdő cél</div><div style="font-size:30px;font-weight:750">15 perc</div><p class="muted small">Egy tantárgy, egy jól körülhatárolt feladat.</p></div>
+<div class="card third"><h3>Házimunka</h3><div style="font-size:22px;font-weight:750">Kis adagok</div><p class="muted small">Ruhák, íróasztal, szoba. A feladatokat később közösen véglegesítjük.</p></div>
+<div class="card third"><h3>Kapcsolódás</h3><div style="font-size:22px;font-weight:750">Nem kell nagy program</div><p class="muted small">Egy rövid beszélgetés vagy közös tevékenység is számít.</p></div>
+</div><div class="note">Egy kimaradt feladat nem tartozás. Nem kell másnap duplán teljesíteni. A pihenés is része a napnak.</div>
+</section>
+<section id="tasks" class="page hidden stack"><div class="hero"><div class="eyebrow">Külső memória</div><h2>Feladatok, nem fejben tartandó dolgok.</h2><p>Adj hozzá konkrét, kicsi feladatokat. A pipák ezen az eszközön, ebben a böngészőben mentődnek.</p></div><div class="card full"><h3>Új feladat</h3><form id="taskForm" class="stack"><input id="taskInput" maxlength="100" placeholder="Pl. Megoldok 3 matekpéldát" required><div class="formrow"><select id="taskCategory"><option>Tanulás</option><option>Házimunka</option><option>Család</option><option>Saját idő</option><option>Egyéb</option></select><button class="btn primary">Hozzáadás</button></div></form></div><div class="card full"><div class="row"><h3>Aktuális feladatok</h3><button class="btn ghost" id="clearDone">Kész feladatok törlése</button></div><div id="taskList"></div></div></section>
+<section id="week" class="page hidden stack"><div class="hero"><div class="eyebrow">Iránytű, nem szigorú órarend</div><h2>A hét fő kapaszkodói</h2><p>Az időpontok szabadon változhatnak. A cél a rendszeresség, nem a hibátlan teljesítés.</p></div><div class="card full"><h3>Heti vázlat</h3><div class="week">
+<div class="day"><strong>Hétfő</strong><ul><li>15 perc tanulás</li><li>Ruhák elpakolása</li><li>Rövid családi beszélgetés</li></ul></div>
+<div class="day"><strong>Kedd</strong><ul><li>15 perc tanulás</li><li>Íróasztal rendje</li><li>Saját projekt</li></ul></div>
+<div class="day"><strong>Szerda</strong><ul><li>15 perc tanulás</li><li>Porszívózás, ha esedékes</li><li>Közös kihívás apával</li></ul></div>
+<div class="day"><strong>Csütörtök</strong><ul><li>15 perc tanulás</li><li>Szoba gyors átnézése</li><li>Gitár vagy más hobbi</li></ul></div>
+<div class="day"><strong>Péntek</strong><ul><li>Heti iskolai áttekintés</li><li>Kis rendrakás</li><li>Játék vagy film együtt</li></ul></div>
+<div class="day"><strong>Hétvége</strong><ul><li>Rugalmas, spontán program</li><li>Legalább egy közös élmény, ha belefér</li><li>Pihenés</li></ul></div>
+</div></div><div class="note">A házimunka-beosztás még próba. Beszéljétek át otthon, mely feladatok legyenek tényleg a tieid. A mosogatás nincs automatikusan kijelölve.</div></section>
+<section id="family" class="page hidden stack"><div class="hero"><div class="eyebrow">Közös élmények</div><h2>Kapcsolódás anyával és apával</h2><p>Nem kell mindig különleges témát kitalálni. A közös élményekből maguktól születnek a beszélgetések.</p></div><div class="grid">
+<div class="card"><h3>Ötletek anyával</h3><div class="stack"><div class="item"><strong>Sakkfeladvány vagy rövid parti</strong><p>10–15 perc, nem kell teljes sakkest.</p></div><div class="item"><strong>Közös sütés vagy alkotás</strong><p>Válasszatok ki együtt egy receptet vagy apró projektet. Ételválasztásnál figyeljetek a tejfehérje-allergiára.</p></div><div class="item"><strong>Hétköznapi történetek</strong><p>Mi volt ma érdekes az alapítványnál?</p></div></div></div>
+<div class="card"><h3>Ötletek apával</h3><div class="stack"><div class="item"><strong>Logikai vagy technikai kihívás</strong><p>Rejtvény, társasjáték vagy közös problémamegoldás, nem munkafeladat.</p></div><div class="item"><strong>Beszélgetés az egyetemi terveiről</strong><p>Miért érdekes neki a pszichológia és a teológia?</p></div><div class="item"><strong>Régi történetek</strong><p>Milyen volt az első programozási élménye?</p></div></div></div>
+<div class="card full"><h3>Beszélgetésindító véletlenszerűen</h3><p class="muted small">Válassz egyet, vagy kérj másikat. Nem kötelező kérdéslistaként végigmenni rajtuk.</p><div class="item" id="promptBox"><strong>Mi volt ma a hét legjobb pillanata?</strong></div><button class="btn primary" id="newPrompt">Mutass másikat</button></div>
+<div class="card full"><h3>Közös programok</h3><div class="grid"><div class="card third"><strong>Társasjáték</strong><p class="muted small">Egy rövid kör is elég.</p></div><div class="card third"><strong>Séta vagy felfedezés</strong><p class="muted small">Legyen egy konkrét cél.</p></div><div class="card third"><strong>Közös sütés</strong><p class="muted small">Valami egyszerű, együtt kiválasztva.</p></div></div></div>
+</div></section>
+<section id="ideas" class="page hidden stack"><div class="hero"><div class="eyebrow">Ötlettár</div><h2>Ötletek, amiket nem kell most megvalósítani.</h2><p>Ha eszedbe jut valami, tedd ide. Később visszatérhetsz hozzá, nem kell fejben őrizgetned.</p></div><div class="card full"><form id="ideaForm" class="stack"><input id="ideaInput" maxlength="120" placeholder="Pl. kipróbálni egy új társasjátékot" required><button class="btn primary">Ötlet mentése</button></form><div id="ideaList" style="margin-top:14px"></div></div></section>
+</main><div class="footer">SelfHelp · A te adataid helyben, ebben a böngészőben tárolódnak. Nincs fiók és nincs felhőszinkron.</div>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const KEY='selfhelp-v1';
+const defaults=[{id:1,text:'Megnézem, van-e holnapi házi feladatom',cat:'Tanulás',done:false},{id:2,text:'Egy 15 perces tanulási blokk',cat:'Tanulás',done:false},{id:3,text:'Egy apró házimunka',cat:'Házimunka',done:false},{id:4,text:'Kapcsolódom valamelyik családtagomhoz',cat:'Család',done:false}];
+let state={tasks:defaults,ideas:[]};
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Array.isArray(saved.tasks)&&Array.isArray(saved.ideas))state=saved}catch(e){}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function dateLabel(){return new Intl.DateTimeFormat('hu-HU',{weekday:'long',month:'long',day:'numeric'}).format(new Date())}
+$('#todayLabel').textContent=dateLabel();
+function renderTasks(){
+ const list=$('#taskList');list.innerHTML='';
+ if(!state.tasks.length)list.innerHTML='<div class="empty">Nincs feladat. Ez is teljesen rendben van.</div>';
+ state.tasks.forEach(t=>{const el=document.createElement('div');el.className='task'+(t.done?' done':'');const cb=document.createElement('input');cb.type='checkbox';cb.checked=t.done;cb.setAttribute('aria-label','Feladat kész');cb.onchange=()=>{t.done=cb.checked;save();render()};const name=document.createElement('span');name.className='task-name';name.textContent=t.text;const tag=document.createElement('span');tag.className='tag';tag.textContent=t.cat;const del=document.createElement('button');del.className='btn ghost';del.textContent='×';del.title='Feladat törlése';del.onclick=()=>{state.tasks=state.tasks.filter(x=>x.id!==t.id);save();render()};el.append(cb,name,tag,del);list.append(el)});
+ const today=$('#todayTasks');today.innerHTML='';const subset=state.tasks.slice(0,4);subset.forEach(t=>{const el=document.createElement('label');el.className='task'+(t.done?' done':'');const cb=document.createElement('input');cb.type='checkbox';cb.checked=t.done;cb.onchange=()=>{t.done=cb.checked;save();render()};const n=document.createElement('span');n.className='task-name';n.textContent=t.text;el.append(cb,n);today.append(el)});if(!subset.length)today.innerHTML='<div class="empty">Ma nincs előre felírt feladatod.</div>';
+ const done=state.tasks.filter(t=>t.done).length;$('#progressLabel').textContent=done+' / '+state.tasks.length;$('#progressBar').style.width=(state.tasks.length?done/state.tasks.length*100:0)+'%';
+}
+function renderIdeas(){const list=$('#ideaList');list.innerHTML='';if(!state.ideas.length){list.innerHTML='<div class="empty">Még nincs elmentett ötlet.</div>';return}state.ideas.forEach((v,i)=>{const el=document.createElement('div');el.className='task';const n=document.createElement('span');n.className='task-name';n.textContent=v;const b=document.createElement('button');b.className='btn ghost';b.textContent='×';b.onclick=()=>{state.ideas.splice(i,1);save();renderIdeas()};el.append(n,b);list.append(el)})}
+function render(){renderTasks();renderIdeas()}
+$('#taskForm').addEventListener('submit',e=>{e.preventDefault();const text=$('#taskInput').value.trim();if(!text)return;state.tasks.push({id:Date.now(),text,cat:$('#taskCategory').value,done:false});$('#taskInput').value='';save();render()});
+$('#clearDone').onclick=()=>{state.tasks=state.tasks.filter(t=>!t.done);save();render()};
+$('#ideaForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#ideaInput').value.trim();if(!v)return;state.ideas.unshift(v);$('#ideaInput').value='';save();renderIdeas()});
+const prompts=['Mi volt ma a hét legjobb pillanata?','Mi az, amit mostanában szívesen kipróbálnál?','Milyen volt a mai napod legérdekesebb része?','Van valami, amit régen szerettél csinálni?','Ha hétvégén elmennénk valahová, hová mennél?','Mi foglalkoztat mostanában?','Mi volt a legviccesebb dolog, ami ma történt?','Milyen új dolgot tanultál mostanában?'];
+$('#newPrompt').onclick=()=>{$('#promptBox').textContent=prompts[Math.floor(Math.random()*prompts.length)]};
+function show(page){$$('.page').forEach(p=>p.classList.toggle('hidden',p.id!==page));$$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'})}
+$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.page));$$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+render();
+</script>
+</body></html>
