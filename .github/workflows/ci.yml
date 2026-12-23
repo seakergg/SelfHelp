@@ -30,6 +30,8 @@ jobs:
           node --check push.js
           node --check sw.js
           node --check scripts/validate.mjs
+          node --check scripts/prepare-web.mjs
+          node --check scripts/native-notifications.js
       - name: Validate PWA and background push wiring
         run: node scripts/validate.mjs
       - name: Verify deployed push backend
