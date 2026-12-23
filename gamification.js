@@ -67,6 +67,6 @@ var style=document.createElement("style");style.textContent='.gm-profile{display
 document.querySelectorAll("nav button").forEach(function(b){b.addEventListener("click",function(){if(b.dataset.page==="gamification"){makeQuests();render();}});});
 makeQuests();render();
 }
-function start(){install();var seen={};if(Array.isArray(root.tasks))root.tasks.forEach(function(t){if(t.done)seen[String(t.id)]=true;});var taskList=$("#taskList");if(taskList){var observer=new MutationObserver(function(){(root.tasks||[]).forEach(function(t){var id=String(t.id);if(t.done&&!seen[id]){seen[id]=true;var c=cat(t.cat),amount=c==="Tanulás"?15:c==="Házimunka"?10:c==="Kapcsolatok"?20:10;record(t.text,c,amount,"task-complete-"+id,"task");}});});observer.observe(taskList,{childList:true,subtree:true});}}
+function start(){install();var seen={};if(Array.isArray(root.tasks))root.tasks.forEach(function(t){if(t.done)seen[String(t.id)]=true;});var taskList=$("#taskList");if(taskList){var observer=new MutationObserver(function(){try{root=JSON.parse(localStorage.getItem(KEY))||root;}catch(e){};(root.tasks||[]).forEach(function(t){var id=String(t.id);if(t.done&&!seen[id]){seen[id]=true;var c=cat(t.cat),amount=c==="Tanulás"?15:c==="Házimunka"?10:c==="Kapcsolatok"?20:10;record(t.text,c,amount,"task-complete-"+id,"task");}});});observer.observe(taskList,{childList:true,subtree:true});}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
