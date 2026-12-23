@@ -3,6 +3,8 @@
   const API = "https://byjgizbdkatasysihsgv.supabase.co/functions/v1/selfhelp-reminders";
   const STORAGE = "selfhelp-push-device-v1";
   let device = null;
+  const nativeNotifications = window.SelfHelpNativeNotifications;
+  const isNativeAndroid = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
   try { device = JSON.parse(localStorage.getItem(STORAGE) || "null"); } catch (_) {}
 
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, c => ({
@@ -41,6 +43,15 @@
     return Uint8Array.from(raw, c => c.charCodeAt(0));
   }
   async function enablePush() {
+    if (isNativeAndroid) {
+      if (!nativeNotifications) throw new Error("A natív értesítési modul nem töltődött be. Indítsd újra az alkalmazást.");
+      const granted = await nativeNotifications.requestPermission();
+      if (!granted) throw new Error("Az értesítési engedélyt nem adtad meg. Androidon az alkalmazásinformációknál bármikor bekapcsolhatod.");
+      await ensureDevice();
+      status("Az Android értesítési engedélye aktív ezen az eszközön.");
+      await loadReminders();
+      return;
+    }
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
       throw new Error("Ez a böngésző nem támogatja a háttérben érkező webes push értesítéseket.");
     }
@@ -114,11 +125,16 @@
     const dueValue = form.elements.dueAt.value;
     if (!title || !dueValue) return;
     if (!device?.id || !device?.token) throw new Error("Előbb kapcsold be a push értesítéseket.");
-    const registration = await navigator.serviceWorker.ready;
-    if (!(await registration.pushManager.getSubscription())) {
-      throw new Error("Ezen az eszközön még nincs aktív push-feliratkozás.");
+    if (!isNativeAndroid) {
+      const registration = await navigator.serviceWorker.ready;
+      if (!(await registration.pushManager.getSubscription())) {
+        throw new Error("Ezen az eszközön még nincs aktív push-feliratkozás.");
+      }
+    } else {
+      const granted = await nativeNotifications.requestPermission();
+      if (!granted) throw new Error("Az Android értesítési engedélye nincs megadva.");
     }
-    await api("upsert", {
+    const saved = await api("upsert", {
       title,
       body: title,
       category: form.elements.category.value,
@@ -129,6 +145,18 @@
       quietEnd: form.elements.quietEnd.value,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Budapest"
     });
+    if (isNativeAndroid) {
+      const reminderId = saved.reminder?.id || saved.id || (title + "|" + dueValue);
+      const scheduledCount = await nativeNotifications.scheduleReminder({
+        id: reminderId,
+        title,
+        body: title,
+        dueAt: new Date(dueValue).toISOString(),
+        repeatMinutes: Number(form.elements.repeatMinutes.value),
+        dailyLimit: Number(form.elements.dailyLimit.value)
+      });
+      status("Az emlékeztető mentve, " + scheduledCount + " helyi Android-értesítés előre beütemezve. A következő appindításkor a helyi ütemezés frissíthető.");
+    }
     form.reset();
     form.elements.dueAt.value = localDateTimeValue(new Date(Date.now() + 10 * 60000));
     status("Az emlékeztető mentve. A szerver percenként ellenőrzi az esedékes értesítéseket.");
@@ -143,6 +171,7 @@
     button.disabled = true;
     try {
       await api(action, { id, minutes: 30 });
+      if (isNativeAndroid && action === "delete") await nativeNotifications.cancelReminder(id);
       status("Az emlékeztető frissítve.");
       await loadReminders();
     } catch (error) {
@@ -197,6 +226,11 @@
     });
     document.querySelector("#pushTest").addEventListener("click", async () => {
       try {
+        if (isNativeAndroid) {
+          await nativeNotifications.testNotification();
+          status("A tesztértesítés rövidesen megjelenik az Android értesítései között. Az appot be is zárhatod.");
+          return;
+        }
         await ensureDevice();
         const result = await api("test");
         if (result.sent) status("A teszt push elküldve. Zárd be az appot is, és ellenőrizd az értesítést.");
